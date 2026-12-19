@@ -1,0 +1,30 @@
+// Run with node tests/model.cjs (Node 24).
+const fs=require('node:fs'), assert=require('node:assert/strict')
+const check=fs.readFileSync('public/model.js','utf8')+`
+let d=validate(seed()), all=d.rows, a=all.filter(r=>r.sid===d.students[0].id)
+assert.equal(d.students.length,6)
+assert.equal(all.length,42)
+assert.deepEqual(counts(a),[12,5,2,1])
+assert.deepEqual(validate(JSON.parse(JSON.stringify(d))),d)
+const pick=(params={})=>filtered(a,{metric:0,q:'',dir:1,...params})
+assert.equal(pick({metric:1,type:'Stage'}).length,1)
+assert.equal(pick({q:'ecublens'})[0].company,'Novatech')
+assert.equal(pick({q:'ÉCUBLENS',status:'Envoyée'}).length,0)
+assert.equal(pick({sort:'due'})[0].company,'Studio Pixel')
+assert.equal(pick({sort:'sent',dir:-1}).at(-1).sent,'')
+assert.equal(pick({sort:'company'})[0].company,'Alpina Digital')
+assert.equal(shift(1,'2028-02-28'),'2028-02-29')
+assert.equal(shift(1,'2026-12-31'),'2027-01-01')
+assert.equal(validDate('2026-02-30'),false)
+assert.equal(csv(all,d.students).split('\\r\\n').length,43)
+assert.ok(csv([{...a[0],city:'=2+2'}],d.students).includes("'=2+2"))
+assert.ok(esc('<b>Test</b>').startsWith('&lt;b&gt;'))
+for(const patch of [{sid:'missing'},{id:a[1].id},{status:'faux'},{docs:['X']},{history:[{}]},{due:'2026-02-31'},{time:'26:00'},{task:''},{brand:9},{company:''},{notes:1}]){
+ let broken=structuredClone(d); Object.assign(broken.rows[0],patch)
+ assert.throws(()=>validate(broken))
+}
+assert.throws(()=>validate({}))
+assert.throws(()=>validate({...d,students:[]}))
+console.log('Tremplin · Tests réussis')
+`
+new Function('assert',check)(assert)
