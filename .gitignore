@@ -1,0 +1,9 @@
+/app/config.php
+.env*
+*.log
+*.sql.gz
+.DS_Store
+*.bak
+*.zip
+/private/
+/exports/
